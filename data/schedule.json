@@ -1,0 +1,154 @@
+{
+  "schema_version": 2,
+  "is_demo": true,
+  "demo_anchor_date": "2026-12-14",
+  "exported_at": "2026-12-14T08:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "events": [
+    {
+      "id": "demo_milestone_1",
+      "title": "【阶段里程碑】连接你的 Notion Token 即可自动替换为真实日历",
+      "start": "2026-12-14",
+      "end": "2026-12-20",
+      "all_day": true,
+      "end_exclusive": false,
+      "source": "demo_study",
+      "calendar_name": "核心学习",
+      "category": "核心学习",
+      "color": "#4FA882"
+    },
+    {
+      "id": "demo_01",
+      "title": "晨间固定课程 / 团队晨会（示例固定日程）",
+      "start": "2026-12-14T08:30:00+08:00",
+      "end": "2026-12-14T10:00:00+08:00",
+      "all_day": false,
+      "source": "demo_routine",
+      "calendar_name": "课表与例行",
+      "category": "课表与例行",
+      "color": "#8E929B",
+      "location": "主教学楼 / 线上会议室"
+    },
+    {
+      "id": "demo_02",
+      "title": "【核心学习】算法与数据结构专题精练（1.5h）",
+      "start": "2026-12-14T10:10:00+08:00",
+      "end": "2026-12-14T11:30:00+08:00",
+      "all_day": false,
+      "source": "demo_study",
+      "calendar_name": "核心学习",
+      "category": "核心学习",
+      "color": "#4FA882"
+    },
+    {
+      "id": "demo_03",
+      "title": "【午餐午休】均衡午餐 + 午间小憩（1h）",
+      "start": "2026-12-14T11:30:00+08:00",
+      "end": "2026-12-14T12:30:00+08:00",
+      "all_day": false,
+      "source": "demo_life",
+      "calendar_name": "个人生活",
+      "category": "个人生活",
+      "color": "#D4A548"
+    },
+    {
+      "id": "demo_04",
+      "title": "【深度工作】核心项目实验巡检与增量记录（25m 微习惯）",
+      "start": "2026-12-14T12:35:00+08:00",
+      "end": "2026-12-14T13:00:00+08:00",
+      "all_day": false,
+      "source": "demo_work",
+      "calendar_name": "深度工作",
+      "category": "深度工作",
+      "color": "#4B8BBE"
+    },
+    {
+      "id": "demo_05",
+      "title": "【深度工作】模块化编码实现与单元测试推进",
+      "start": "2026-12-14T13:10:00+08:00",
+      "end": "2026-12-14T15:30:00+08:00",
+      "all_day": false,
+      "source": "demo_work",
+      "calendar_name": "深度工作",
+      "category": "深度工作",
+      "color": "#4B8BBE"
+    },
+    {
+      "id": "demo_06",
+      "title": "【专题研究】前沿文献精读与形式化笔记整理",
+      "start": "2026-12-14T15:45:00+08:00",
+      "end": "2026-12-14T17:30:00+08:00",
+      "all_day": false,
+      "source": "demo_research",
+      "calendar_name": "专题研究",
+      "category": "专题研究",
+      "color": "#9575CD"
+    },
+    {
+      "id": "demo_07",
+      "title": "【晚餐】晚餐与散步放松（30m）",
+      "start": "2026-12-14T17:30:00+08:00",
+      "end": "2026-12-14T18:00:00+08:00",
+      "all_day": false,
+      "source": "demo_life",
+      "calendar_name": "个人生活",
+      "category": "个人生活",
+      "color": "#D4A548"
+    },
+    {
+      "id": "demo_08",
+      "title": "【核心学习】重点课程考点梳理与典型例题演练",
+      "start": "2026-12-14T19:00:00+08:00",
+      "end": "2026-12-14T21:30:00+08:00",
+      "all_day": false,
+      "source": "demo_study",
+      "calendar_name": "核心学习",
+      "category": "核心学习",
+      "color": "#4FA882"
+    },
+    {
+      "id": "demo_09",
+      "title": "【洗漱与休整】晚间运动 / 洗漱与身心恢复",
+      "start": "2026-12-14T21:30:00+08:00",
+      "end": "2026-12-14T22:55:00+08:00",
+      "all_day": false,
+      "source": "demo_life",
+      "calendar_name": "个人生活",
+      "category": "个人生活",
+      "color": "#D4A548"
+    },
+    {
+      "id": "demo_10",
+      "title": "【晚间巩固】记忆型知识点温习与错题回顾",
+      "start": "2026-12-14T23:00:00+08:00",
+      "end": "2026-12-14T23:50:00+08:00",
+      "all_day": false,
+      "source": "demo_study",
+      "calendar_name": "核心学习",
+      "category": "核心学习",
+      "color": "#4FA882"
+    },
+    {
+      "id": "demo_11",
+      "title": "【每日复盘】今日成就复盘 & 明日置顶计划确认",
+      "start": "2026-12-14T23:50:00+08:00",
+      "end": "2026-12-15T00:00:00+08:00",
+      "all_day": false,
+      "source": "demo_routine",
+      "calendar_name": "课表与例行",
+      "category": "课表与例行",
+      "color": "#8E929B"
+    },
+    {
+      "id": "demo_next_01",
+      "title": "晨间专注：明日首项核心计划（示例）",
+      "start": "2026-12-15T08:30:00+08:00",
+      "end": "2026-12-15T10:30:00+08:00",
+      "all_day": false,
+      "source": "demo_study",
+      "calendar_name": "核心学习",
+      "category": "核心学习",
+      "color": "#4FA882"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DailyFocus</string>
+    <string name="widget_name">DailyFocus · 实时专注与语录</string>
+    <string name="widget_desc">实时显示此刻事项与终末倒计时、下一件事始终时间及每日同步励志名言</string>
+</resources>

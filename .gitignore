@@ -1,0 +1,17 @@
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+
+# Android temporary build outputs & local keystores
+*.jks
+*.keystore
+local.properties
+
+# User runtime personal data (never commit personal tokens or private schedules)
+DailyFocus_Data/
+data/config.json
+data/done_state.json
+data/custom_events.json

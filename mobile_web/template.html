@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#16181D" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>DailyFocus · 从 Notion 日历到置顶计划</title>
+<style>
+  :root {
+    --bg: #111318;
+    --shell: #16181D;
+    --card-now: #1E232C;
+    --card-next: #1B1F27;
+    --card-quote: #1B1F28;
+    --card-agenda: #181B22;
+    --border: #2B313E;
+    --text-main: #F3F6FC;
+    --text-sub: #9AA4B8;
+    --text-dim: #6C7588;
+    --mint: #4FA882;
+    --blue: #4B8BBE;
+    --purple: #9575CD;
+    --amber: #D4A548;
+    --rose: #E08E79;
+    --teal: #56B6C2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    overscroll-behavior-y: none;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 8px) + 10px) 13px calc(env(safe-area-inset-bottom, 12px) + 22px);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .hdr { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
+  .hdr-date { font-size: 16px; font-weight: 700; color: #F5F7FC; letter-spacing: 0.2px; }
+  .hdr-sub { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .hdr-clock { font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pill-prog {
+    background: #232834; color: #B4C0D4; border: 1px solid #303747;
+    border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 700;
+  }
+  .hdr-actions { display: flex; gap: 7px; }
+  .icon-btn {
+    background: #202530; color: #C5CFE0; border: 1px solid #2E3545;
+    border-radius: 9px; height: 34px; min-width: 34px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); background: #2B3242; }
+  .icon-btn.primary { background: rgba(79,168,130,0.2); color: #8EF0C4; border-color: rgba(79,168,130,0.55); }
+
+  .pin-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .pin-chip {
+    background: #1B2029; border: 1px solid #2C3342; border-radius: 10px;
+    padding: 8px 6px; text-align: center; color: #CBD4E4;
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .pin-chip span.ic { font-size: 15px; }
+  .pin-chip.active {
+    background: rgba(79,168,130,0.18);
+    border-color: rgba(79,168,130,0.65);
+    color: #93F2C8;
+  }
+  .web-apk-banner {
+    background: linear-gradient(135deg, rgba(79,168,130,0.22), rgba(75,139,190,0.20));
+    border: 1px solid rgba(79,168,130,0.55);
+    border-radius: 12px; padding: 10px 12px;
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .web-apk-banner a {
+    background: #3E8E6E; color: #FFF; text-decoration: none;
+    padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+
+  .card {
+    background: var(--card-now);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-inner { padding: 11px 13px 11px 16px; }
+  .accent-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--mint); }
+  .row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .tag-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .sec-tag { font-size: 11px; font-weight: 700; color: #8F99AD; letter-spacing: 0.4px; }
+  .cat-pill {
+    font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+
+  .card.quote { background: var(--card-quote); border-color: #2E3546; }
+  .quote-zh { margin-top: 6px; font-size: 13px; line-height: 1.52; font-weight: 600; color: #F1F4FB; }
+  .quote-en { margin-top: 4px; font-size: 11px; line-height: 1.42; color: #8D98AE; font-style: italic; }
+  .quote-foot {
+    margin-top: 6px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: #B6C0D2; font-weight: 600;
+  }
+  .mini-act {
+    background: rgba(255,255,255,0.05); border: 1px solid #31394B; color: #C7D0E0;
+    border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+  }
+
+  .end-pill {
+    font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+    background: #28303F; color: #F5F8FD; white-space: nowrap;
+  }
+  .now-title { margin: 7px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.35; color: #FFFFFF; }
+  .now-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-sub); }
+  .now-rem { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .prog-track { margin-top: 8px; height: 6px; background: #262C38; border-radius: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: var(--mint); border-radius: 4px; transition: width 0.4s ease; }
+
+  .card.next { background: var(--card-next); }
+  .next-title { margin: 6px 0 6px; font-size: 14px; font-weight: 600; line-height: 1.35; color: #EAEFF8; }
+  .span-pill {
+    background: #242A36; color: #DDE4F2; border-radius: 7px; padding: 3px 8px;
+    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+
+  .exam-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .exam-strip::-webkit-scrollbar { display: none; }
+  .exam-chip {
+    background: #1B2029; border: 1px solid #2C3343; border-radius: 9px;
+    padding: 5px 9px; white-space: nowrap; font-size: 11px; color: #CBD4E6;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .exam-chip b { color: #8EF0C4; font-variant-numeric: tabular-nums; }
+
+  .card.agenda { background: var(--card-agenda); padding: 11px 11px 12px; }
+  .ag-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .nav-grp { display: flex; gap: 5px; }
+  .nav-btn {
+    background: #222732; color: #C0C9DA; border: 1px solid #303746;
+    border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .ag-list { display: flex; flex-direction: column; gap: 5px; }
+  .ag-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 9px; border-radius: 10px; border: 1px solid transparent;
+    background: rgba(255,255,255,0.015);
+  }
+  .ag-row.now { background: rgba(79,168,130,0.13); border-color: rgba(79,168,130,0.48); }
+  .ag-row.next { background: #212632; border-color: #343C4E; }
+  .ag-row.done { opacity: 0.56; }
+  .chk {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #596377;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #9AA4B8; flex-shrink: 0; cursor: pointer;
+  }
+  .ag-row.done .chk { background: #2B3342; border-color: #4FA882; color: #8EF0C4; }
+  .vbar { width: 3px; height: 26px; border-radius: 2px; flex-shrink: 0; }
+  .ag-time { width: 82px; font-size: 11.5px; font-weight: 600; color: #A2ACC0; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .ag-title { flex: 1; font-size: 12.5px; line-height: 1.35; color: #E8EDF7; word-break: break-word; }
+  .ag-row.manual-done .ag-title { text-decoration: line-through; }
+  .state-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: none; align-items: flex-end; justify-content: center; z-index: 100;
+  }
+  .modal-mask.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 480px; background: #1A1E26;
+    border-top: 1px solid #323A4B; border-radius: 18px 18px 0 0;
+    padding: 16px 16px calc(env(safe-area-inset-bottom, 12px) + 16px);
+    max-height: 86vh; overflow-y: auto;
+  }
+  .sheet h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 11.5px; color: #9BA5B9; margin-bottom: 4px; font-weight: 600; }
+  .field input, .field select {
+    width: 100%; background: #232834; color: #F2F5FC; border: 1px solid #343C4D;
+    border-radius: 9px; padding: 9px 10px; font-size: 13px; outline: none;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-full {
+    flex: 1; padding: 10px 12px; border-radius: 9px; border: 1px solid #363F52;
+    background: #262C39; color: #EEF2FA; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-full.primary { background: #3E8E6E; border-color: #4FA882; color: #FFF; }
+  .foot-status { text-align: center; font-size: 11px; color: var(--text-dim); padding: 2px 0; }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: rgba(30,36,48,0.96); color: #F4F7FC; border: 1px solid #3E485E;
+    padding: 8px 15px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    display: none; z-index: 200; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div>
+      <div class="hdr-date" id="hdrDate">加载中…</div>
+      <div class="hdr-sub">
+        <span class="hdr-clock" id="hdrClock">--:--:--</span>
+        <span class="pill-prog" id="hdrProg">今日 0/0</span>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon-btn" onclick="openAddModal()" title="添加临时事项">＋</button>
+      <button class="icon-btn primary" onclick="syncNow()" id="btnSync">↻ 同步</button>
+      <button class="icon-btn" onclick="openSyncModal()" title="连接 Notion 或同步电脑">⚙</button>
+    </div>
+  </div>
+
+  <div class="web-apk-banner" id="webApkBanner">
+    <div>
+      <div style="font-weight:700;font-size:12.5px;color:#F3F7FC;">📲 安装安卓原生小组件置顶版</div>
+      <div style="font-size:11px;color:#A9B5C9;margin-top:2px;">支持手机主屏小组件 &amp; 跨应用全局置顶悬浮窗</div>
+    </div>
+    <a href="/download/DailyFocus_Mobile.apk">下载 APK</a>
+  </div>
+
+  <div class="pin-bar" id="nativePinBar" style="display:none;">
+    <div class="pin-chip" id="chipFloatPin" onclick="toggleFloatPin()">
+      <span class="ic">📌</span>
+      <span id="lblFloatPin">全局悬浮置顶</span>
+    </div>
+    <div class="pin-chip" onclick="pinHomeWidget()">
+      <span class="ic">🧩</span>
+      <span>添加桌面小组件</span>
+    </div>
+    <div class="pin-chip" id="chipNotifPin" onclick="toggleNotifPin()">
+      <span class="ic">🔔</span>
+      <span id="lblNotifPin">通知栏常驻</span>
+    </div>
+  </div>
+
+  <div class="exam-strip" id="examStrip"></div>
+
+  <!-- Card 0: Daily Inspirational Quote -->
+  <div class="card quote" onclick="copyCurrentQuote()">
+    <div class="accent-bar" id="quoteAccent" style="background: var(--rose);"></div>
+    <div class="card-inner">
+      <div class="row-top">
+        <span class="sec-tag" id="quoteTag" style="color: var(--rose);">✦ 今日语录 · 坚韧前行</span>
+        <button class="mini-act" onclick="event.stopPropagation(); nextQuote();">⟳ 换一条</button>
+      </div>
+      <div class="quote-zh" id="quoteZh"></div>
+      <div class="quote-en" id="quoteEn"></div>
+      <div class="quote-foot">
+        <span id="quoteSource" style="color:#7D889D;font-weight:500;">点按卡片可复制</span>
+        <span id="quoteAuthor"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 1: NOW -->
+  <div class="card" id="nowCard">
+    <div class="accent-bar" id="nowAccent"></div>
+    <div class="card-inner">
+      <div class="row-top">
+        <div class="tag-wrap">
+          <span id="nowDot" style="color:var(--mint);font-size:11px;">●</span>
+          <span class="sec-tag" id="nowTag">此刻进行中</span>
+          <span class="cat-pill" id="nowCat"></span>
+        </div>
+        <span class="end-pill" id="nowEnd">至 --:-- 结束</span>
+      </div>
+      <div class="now-title" id="nowTitle">正在加载今日日程…</div>
+      <div class="now-meta">
+        <span id="nowSpan">--:-- – --:--</span>
+        <span class="now-rem" id="nowRem"></span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="nowProg"></div></div>
+    </div>
+  </div>
+
+  <!-- Card 2: NEXT -->
+  <div class="card next">
+    <div class="accent-bar" id="nextAccent" style="background: var(--purple);"></div>
+    <div class="card-inner">
+      <div class="row-top">
+        <div class="tag-wrap">
+          <span class="sec-tag" id="nextTag">下一件事</span>
+          <span class="cat-pill" id="nextCat"></span>
+        </div>
+        <span style="font-size:11.5px;font-weight:600;color:#A8B5CC;" id="nextUntil"></span>
+      </div>
+      <div class="next-title" id="nextTitle">暂无后续日程</div>
+      <div class="row-top" style="justify-content:flex-start;gap:8px;">
+        <span class="span-pill" id="nextSpan">始终：--:-- – --:--</span>
+        <span style="font-size:11.5px;color:var(--text-sub);" id="nextDur"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: TODAY AGENDA -->
+  <div class="card agenda">
+    <div class="ag-hdr">
+      <span class="sec-tag" id="agHdrTitle" style="font-size:12px;">今日全部日程</span>
+      <div class="nav-grp">
+        <button class="nav-btn" onclick="shiftDay(-1)">‹</button>
+        <button class="nav-btn" onclick="resetToday()">今天</button>
+        <button class="nav-btn" onclick="shiftDay(1)">›</button>
+      </div>
+    </div>
+    <div class="ag-list" id="agendaList"></div>
+  </div>
+
+  <div class="foot-status" id="footStatus">点右上角 ⚙ 即可连接你的 Notion 日历或与电脑端双向同步</div>
+</div>
+
+<!-- Sync Settings Sheet -->
+<div class="modal-mask" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
+  <div class="sheet">
+    <h3>
+      <span>⇄ 连接 Notion / 电脑双端同步</span>
+      <button class="mini-act" onclick="closeSyncModal()">关闭</button>
+    </h3>
+    <div class="field">
+      <label>方式一：电脑端局域网 / 手机热点地址（双向同步日程、勾选与语录）</label>
+      <input id="inpPcUrl" placeholder="例如 http://192.168.1.105:18765（见电脑端 📱 面板）" />
+    </div>
+    <div class="field">
+      <label>方式二：手机端直连你的 Notion Token（无需填数据库 ID，自动发现全部日历库）</label>
+      <input id="inpNotionToken" type="password" placeholder="ntn_...（在数据库 Connections 授权你的 Integration）" />
+    </div>
+    <div class="field">
+      <label>方式三：5G 云端 JSON 同步链接（可选，电脑端生成的私密 Gist Raw URL）</label>
+      <input id="inpCloudUrl" placeholder="https://gist.githubusercontent.com/.../dailyfocus_sync.json" />
+    </div>
+    <div class="btn-row">
+      <button class="btn-full" onclick="closeSyncModal()">取消</button>
+      <button class="btn-full primary" onclick="saveSyncSettingsAndRun()">保存并立即同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Event Sheet -->
+<div class="modal-mask" id="addModal" onclick="if(event.target===this)closeAddModal()">
+  <div class="sheet">
+    <h3>
+      <span>＋ 快速添加临时事项</span>
+      <button class="mini-act" onclick="closeAddModal()">关闭</button>
+    </h3>
+    <div class="field">
+      <label>事项名称</label>
+      <input id="inpEvTitle" placeholder="例如：【深度专注】论文精读 / 代码调试" />
+    </div>
+    <div class="field">
+      <label>分类配色</label>
+      <select id="inpEvCat">
+        <option value="临时日程">临时日程（松石青）</option>
+        <option value="核心学习">核心学习（鼠尾草绿）</option>
+        <option value="深度工作">深度工作（静谧钴蓝）</option>
+        <option value="专题研究">专题研究（薰衣草紫）</option>
+        <option value="个人生活">个人生活（暖杏琥珀）</option>
+      </select>
+    </div>
+    <div class="btn-row" style="margin-top:0;">
+      <div class="field" style="flex:1;"><label>开始时间</label><input id="inpEvStart" type="time" value="13:05" /></div>
+      <div class="field" style="flex:1;"><label>结束时间</label><input id="inpEvEnd" type="time" value="14:00" /></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-full" onclick="closeAddModal()">取消</button>
+      <button class="btn-full primary" onclick="submitQuickAdd()">保存事项</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SEED_BUNDLE = __SEED_BUNDLE_JSON__;
+
+const PALETTE = ["#4FA882","#4B8BBE","#9575CD","#D4A548","#E08E79","#56B6C2","#D97A54","#7FB069"];
+const CAT_COLORS = {
+  "课表与例行": "#8E929B",
+  "核心学习": "#4FA882",
+  "深度工作": "#4B8BBE",
+  "专题研究": "#9575CD",
+  "个人生活": "#D4A548",
+  "目标冲刺": "#E08E79",
+  "临时日程": "#56B6C2"
+};
+const THEME_COLORS = {
+  "坚韧前行": "#E08E79",
+  "相信未来": "#D4A548",
+  "纯粹求知": "#9575CD"
+};
+const PREF_DATE_COLS = ["时间轴","截止日期","日期","时间","日程","date","timeline","schedule","due"];
+
+function pickHarmoniousColor(name, idx) {
+  const low = String(name || "").toLowerCase();
+  if (/生活|日常|餐|休|健康|运动|life|personal|habit|health/.test(low)) return "#D4A548";
+  if (/课表|例行|会议|class|schedule|meeting|routine/.test(low)) return "#8E929B";
+  if (/科研|开发|工作|工程|代码|work|dev|research|code|sprint/.test(low)) return "#4B8BBE";
+  if (/阅读|论文|逻辑|思考|写作|reading|paper|notes|writing/.test(low)) return "#9575CD";
+  if (/学习|课程|复习|考试|学期|study|course|exam|school/.test(low)) return "#4FA882";
+  return PALETTE[idx % PALETTE.length];
+}
+
+const isNativeApk = typeof window.AndroidBridge !== "undefined";
+let state = loadInitialState();
+let viewDateOffset = 0;
+let lastAgendaKey = "";
+
+function shiftDemoScheduleIfNeeded(sched) {
+  if (!sched || !sched.is_demo || !Array.isArray(sched.events)) return;
+  const anchorStr = (sched.demo_anchor_date || "2026-12-14").slice(0, 10);
+  const ap = anchorStr.split("-").map(Number);
+  const now = new Date();
+  const deltaMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(ap[0], ap[1]-1, ap[2]);
+  if (deltaMs === 0) return;
+  for (const ev of sched.events) {
+    if (ev.all_day && ev.start) {
+      const sd = new Date(ev.start + "T00:00:00Z");
+      const ed = new Date((ev.end || ev.start) + "T00:00:00Z");
+      sd.setTime(sd.getTime() + deltaMs);
+      ed.setTime(ed.getTime() + deltaMs);
+      ev.start = sd.toISOString().slice(0, 10);
+      ev.end = ed.toISOString().slice(0, 10);
+    } else if (ev.start && ev.end) {
+      const sdt = new Date(ev.start);
+      const edt = new Date(ev.end);
+      sdt.setTime(sdt.getTime() + deltaMs);
+      edt.setTime(edt.getTime() + deltaMs);
+      ev.start = toLocalIsoOffset(sdt);
+      ev.end = toLocalIsoOffset(edt);
+    }
+  }
+  sched.demo_anchor_date = fmtYMD(now);
+}
+
+function toLocalIsoOffset(d) {
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? "+" : "-";
+  const ah = pad2(Math.floor(Math.abs(off) / 60));
+  const am = pad2(Math.abs(off) % 60);
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}${sign}${ah}:${am}`;
+}
+
+function loadInitialState() {
+  let base = JSON.parse(JSON.stringify(SEED_BUNDLE));
+  try {
+    let rawStr = isNativeApk ? window.AndroidBridge.getStoredBundle() : localStorage.getItem("df_open_bundle_v1");
+    if (rawStr) {
+      const saved = JSON.parse(rawStr);
+      if (saved && saved.schedule && Array.isArray(saved.schedule.events)) {
+        base.schedule = saved.schedule;
+        if (Array.isArray(saved.quotes) && saved.quotes.length) base.quotes = saved.quotes;
+        base.done_ids = saved.done_ids || [];
+        base.custom_events = saved.custom_events || [];
+        base.quote_offset = saved.quote_offset || 0;
+        base.quote_offset_date = saved.quote_offset_date || "";
+        base.pc_url = saved.pc_url || "";
+        base.cloud_url = saved.cloud_url || "";
+        base.notion_token = saved.notion_token || "";
+      }
+    }
+  } catch (e) {}
+  shiftDemoScheduleIfNeeded(base.schedule);
+  if (!isNativeApk && location.protocol.startsWith("http") && !base.pc_url) {
+    base.pc_url = location.origin;
+  }
+  return base;
+}
+
+function persistState() {
+  const s = JSON.stringify(state);
+  try { localStorage.setItem("df_open_bundle_v1", s); } catch (e) {}
+  if (isNativeApk) {
+    try { window.AndroidBridge.saveSyncBundle(s); } catch (e) {}
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = "none"; }, 2200);
+}
+
+function hexRgba(hex, a) {
+  const h = (hex || "#4FA882").replace("#", "");
+  const r = parseInt(h.substring(0,2), 16) || 79;
+  const g = parseInt(h.substring(2,4), 16) || 168;
+  const b = parseInt(h.substring(4,6), 16) || 130;
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+function fmtYMD(d) { return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+function fmtSpan(s, e) {
+  const sh = `${pad2(s.getHours())}:${pad2(s.getMinutes())}`;
+  const eh = (e.getHours() === 0 && e.getMinutes() === 0 && e > s) ? "24:00" : `${pad2(e.getHours())}:${pad2(e.getMinutes())}`;
+  return `${sh} – ${eh}`;
+}
+function fmtEndLabel(s, e) {
+  return (e.getHours() === 0 && e.getMinutes() === 0 && e > s) ? "24:00" : `${pad2(e.getHours())}:${pad2(e.getMinutes())}`;
+}
+function fmtDurBrief(sec) {
+  const m = Math.round(Math.max(0, sec) / 60);
+  const h = Math.floor(m / 60), rm = m % 60;
+  if (h > 0 && rm > 0) return `${h}小时${rm}分`;
+  if (h > 0) return `${h}小时`;
+  return `${m}分钟`;
+}
+function fmtCountdown(sec, withSec) {
+  const s = Math.max(0, Math.floor(sec));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rs = s % 60;
+  if (d > 0) return h > 0 ? `${d}天 ${h}小时${pad2(m)}分` : `${d}天 ${m}分`;
+  if (h > 0) return withSec ? `${h}小时 ${pad2(m)}分 ${pad2(rs)}秒` : `${h}小时${pad2(m)}分`;
+  if (m > 0) return withSec ? `${m}分 ${pad2(rs)}秒` : `${m}分钟`;
+  return `${rs}秒`;
+}
+
+function getQuoteForDateStr(ymd, offset) {
+  const quotes = (state.quotes && state.quotes.length) ? state.quotes : SEED_BUNDLE.quotes;
+  const anchor = Date.UTC(2026, 11, 14);
+  const parts = ymd.split("-").map(Number);
+  const cur = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const delta = Math.round((cur - anchor) / 86400000);
+  const n = quotes.length;
+  const idx = (((delta + (offset || 0)) % n) + n) % n;
+  return quotes[idx];
+}
+
+function getEffectiveOffset(todayYmd) {
+  return (state.quote_offset_date === todayYmd) ? (state.quote_offset || 0) : 0;
+}
+
+function getAllTimedEvents() {
+  const baseEvs = (state.schedule && state.schedule.events) || [];
+  const customEvs = state.custom_events || [];
+  const all = baseEvs.concat(customEvs);
+  const out = [];
+  for (const raw of all) {
+    if (!raw || raw.all_day || !raw.start || !raw.end) continue;
+    if (raw.title && (raw.title.indexOf("跳过") >= 0 || raw.title.indexOf("[skip]") >= 0)) continue;
+    const s = new Date(raw.start);
+    const e = new Date(raw.end);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) continue;
+    out.push({
+      id: raw.id || (raw.start + "_" + raw.title),
+      title: raw.title,
+      s, e,
+      source: raw.source || "local",
+      category: raw.category || "日程",
+      color: raw.color || CAT_COLORS[raw.category] || "#4FA882",
+      is_custom: !!raw.is_custom
+    });
+  }
+  out.sort((a, b) => (a.s - b.s) || (a.e - b.e));
+  return out;
+}
+
+function renderMilestoneStrip(todayYmd) {
+  const parts = todayYmd.split("-").map(Number);
+  const t0 = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const baseEvs = (state.schedule && state.schedule.events) || [];
+  const chips = [];
+  for (const raw of baseEvs) {
+    if (!raw || !raw.all_day || !raw.start) continue;
+    const targetDate = String(raw.end || raw.start).slice(0, 10);
+    const ep = targetDate.split("-").map(Number);
+    if (ep.length < 3) continue;
+    const left = Math.round((Date.UTC(ep[0], ep[1]-1, ep[2]) - t0) / 86400000);
+    if (left < 0 || left > 60) continue;
+    chips.push({ title: raw.title, left, date: targetDate });
+  }
+  chips.sort((a, b) => a.left - b.left);
+  const box = document.getElementById("examStrip");
+  box.innerHTML = chips.slice(0, 5).map(c => {
+    const badge = c.left === 0 ? "今日！" : `${c.left} 天`;
+    return `<div class="exam-chip">🎯 ${escapeHtml(c.title)} <b>${badge}</b></div>`;
+  }).join("");
+}
+
+function renderTick() {
+  const now = new Date();
+  const todayYmd = fmtYMD(now);
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + viewDateOffset);
+  const targetYmd = fmtYMD(target);
+  const wds = ["周日","周一","周二","周三","周四","周五","周六"];
+  const suffix = viewDateOffset === 0 ? "" : (viewDateOffset === 1 ? " · 明天" : (viewDateOffset === -1 ? " · 昨天" : ""));
+  document.getElementById("hdrDate").textContent = `${target.getMonth()+1}月${target.getDate()}日 ${wds[target.getDay()]}${suffix}`;
+  document.getElementById("hdrClock").textContent = `实时 ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+  renderMilestoneStrip(todayYmd);
+
+  const qOff = viewDateOffset === 0 ? getEffectiveOffset(todayYmd) : 0;
+  const q = getQuoteForDateStr(targetYmd, qOff);
+  window._curQuote = q;
+  const qColor = THEME_COLORS[q.theme] || "#D4A548";
+  document.getElementById("quoteAccent").style.background = qColor;
+  const qTag = document.getElementById("quoteTag");
+  qTag.style.color = qColor;
+  qTag.textContent = `✦ ${viewDateOffset === 0 ? "今日语录" : (target.getMonth()+1)+"/"+target.getDate()+" 语录"} · ${q.theme}`;
+  document.getElementById("quoteZh").textContent = `“${q.zh}”`;
+  document.getElementById("quoteEn").textContent = q.en || "";
+  document.getElementById("quoteAuthor").textContent = `— ${q.author.split("(")[0].trim()}`;
+  document.getElementById("quoteSource").textContent = q.source || "点按可复制";
+
+  const timed = getAllTimedEvents();
+  const dayStart = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 0, 0, 0);
+  const dayEnd = new Date(target.getFullYear(), target.getMonth(), target.getDate() + 1, 0, 0, 0);
+  const dayEvs = timed.filter(ev => ev.s < dayEnd && ev.e > dayStart);
+
+  const doneSet = new Set(state.done_ids || []);
+  let doneCnt = 0;
+  for (const ev of dayEvs) {
+    if (ev.e <= now || doneSet.has(ev.id)) doneCnt++;
+  }
+  document.getElementById("hdrProg").textContent = `${viewDateOffset === 0 ? "今日" : (target.getMonth()+1)+"/"+target.getDate()} ${doneCnt}/${dayEvs.length}`;
+  document.getElementById("agHdrTitle").textContent = viewDateOffset === 0 ? "今日全部日程" : `${target.getMonth()+1}月${target.getDate()}日 日程`;
+
+  const curEvs = timed.filter(ev => ev.s <= now && now < ev.e);
+  const futureEvs = timed.filter(ev => ev.s > now);
+  const nextEv = futureEvs.length ? futureEvs[0] : null;
+
+  if (curEvs.length > 0) {
+    const ev = curEvs[0];
+    const remSec = (ev.e - now) / 1000;
+    const prog = Math.max(0, Math.min(1, (now - ev.s) / Math.max(1, ev.e - ev.s)));
+    document.getElementById("nowAccent").style.background = ev.color;
+    document.getElementById("nowDot").style.color = ev.color;
+    document.getElementById("nowTag").textContent = "此刻进行中";
+    const catEl = document.getElementById("nowCat");
+    catEl.textContent = ev.category;
+    catEl.style.background = hexRgba(ev.color, 0.18);
+    catEl.style.color = ev.color;
+    catEl.style.borderColor = hexRgba(ev.color, 0.5);
+    const endEl = document.getElementById("nowEnd");
+    endEl.textContent = `至 ${fmtEndLabel(ev.s, ev.e)} 结束`;
+    endEl.style.background = hexRgba(ev.color, 0.22);
+    endEl.style.border = `1px solid ${hexRgba(ev.color, 0.55)}`;
+    document.getElementById("nowTitle").textContent = ev.title;
+    document.getElementById("nowSpan").textContent = fmtSpan(ev.s, ev.e);
+    const remEl = document.getElementById("nowRem");
+    remEl.textContent = `还剩 ${fmtCountdown(remSec, true)} · ${Math.round(prog*100)}%`;
+    remEl.style.color = ev.color;
+    const fill = document.getElementById("nowProg");
+    fill.style.width = `${(prog * 100).toFixed(1)}%`;
+    fill.style.background = ev.color;
+  } else {
+    const c = "#56B6C2";
+    document.getElementById("nowAccent").style.background = c;
+    document.getElementById("nowDot").style.color = c;
+    document.getElementById("nowTag").textContent = "此刻空档";
+    const catEl = document.getElementById("nowCat");
+    catEl.textContent = "休整 / 机动";
+    catEl.style.background = hexRgba(c, 0.18);
+    catEl.style.color = c;
+    catEl.style.borderColor = hexRgba(c, 0.45);
+    if (nextEv && fmtYMD(nextEv.s) === todayYmd) {
+      const remSec = (nextEv.s - now) / 1000;
+      document.getElementById("nowEnd").textContent = `空档至 ${pad2(nextEv.s.getHours())}:${pad2(nextEv.s.getMinutes())}`;
+      document.getElementById("nowTitle").textContent = "当前空闲 · 间歇缓冲或自由安排";
+      document.getElementById("nowSpan").textContent = `下一项 ${pad2(nextEv.s.getHours())}:${pad2(nextEv.s.getMinutes())} 开始`;
+      const remEl = document.getElementById("nowRem");
+      remEl.textContent = `距下一项 ${fmtCountdown(remSec, true)}`;
+      remEl.style.color = "#80D4DF";
+      document.getElementById("nowProg").style.width = "35%";
+      document.getElementById("nowProg").style.background = c;
+    } else {
+      document.getElementById("nowEnd").textContent = "今日已收官";
+      document.getElementById("nowTitle").textContent = "今日既定日程已全部完成";
+      document.getElementById("nowSpan").textContent = "安心休整，明日继续";
+      document.getElementById("nowRem").textContent = "";
+      document.getElementById("nowProg").style.width = "100%";
+      document.getElementById("nowProg").style.background = "#4FA882";
+    }
+  }
+
+  if (nextEv) {
+    const untilSec = (nextEv.s - now) / 1000;
+    const isFutureDay = fmtYMD(nextEv.s) !== todayYmd;
+    const dayPref = isFutureDay ? `${nextEv.s.getMonth()+1}/${nextEv.s.getDate()} ` : "";
+    document.getElementById("nextAccent").style.background = nextEv.color;
+    document.getElementById("nextTag").textContent = isFutureDay ? "明日首件事" : "下一件事";
+    const nc = document.getElementById("nextCat");
+    nc.textContent = nextEv.category;
+    nc.style.background = hexRgba(nextEv.color, 0.18);
+    nc.style.color = nextEv.color;
+    nc.style.borderColor = hexRgba(nextEv.color, 0.45);
+    document.getElementById("nextUntil").textContent = `${fmtCountdown(untilSec, false)}后开始`;
+    document.getElementById("nextTitle").textContent = nextEv.title;
+    document.getElementById("nextSpan").textContent = `始终：${dayPref}${fmtSpan(nextEv.s, nextEv.e)}`;
+    document.getElementById("nextDur").textContent = `时长 ${fmtDurBrief((nextEv.e - nextEv.s)/1000)}`;
+  } else {
+    document.getElementById("nextTitle").textContent = "暂无后续定时日程";
+    document.getElementById("nextSpan").textContent = "无后续安排";
+    document.getElementById("nextUntil").textContent = "";
+    document.getElementById("nextDur").textContent = "";
+  }
+
+  const nowIds = new Set(curEvs.map(x => x.id));
+  const nextId = (nextEv && fmtYMD(nextEv.s) === targetYmd) ? nextEv.id : "";
+  const agKey = targetYmd + "|" + dayEvs.map(e => `${e.id}:${nowIds.has(e.id)?1:0}:${e.id===nextId?1:0}:${e.e<=now?1:0}:${doneSet.has(e.id)?1:0}`).join(",");
+  if (agKey !== lastAgendaKey) {
+    lastAgendaKey = agKey;
+    const listEl = document.getElementById("agendaList");
+    if (!dayEvs.length) {
+      listEl.innerHTML = `<div style="text-align:center;color:#6E778A;padding:26px 0;font-size:12.5px;">当天暂无定时日程 · 点右上角 ⚙ 可连接你的 Notion</div>`;
+    } else {
+      let html = "";
+      for (const ev of dayEvs) {
+        const isNow = nowIds.has(ev.id);
+        const isNext = !isNow && ev.id === nextId;
+        const isManual = doneSet.has(ev.id);
+        const isDone = (!isNow && ev.e <= now) || isManual;
+        const cls = `ag-row ${isNow ? "now" : (isNext ? "next" : (isDone ? "done" : ""))} ${isManual ? "manual-done" : ""}`;
+        const mark = isDone ? "✓" : (isNow ? "●" : "");
+        let badge = "";
+        if (isNow) badge = `<span class="state-badge" style="background:${hexRgba(ev.color,0.28)};color:#FFF;border:1px solid ${hexRgba(ev.color,0.7)};">进行中</span>`;
+        else if (isNext) badge = `<span class="state-badge" style="background:#2A3242;color:#C8D5EE;">下一件</span>`;
+        html += `<div class="${cls}" onclick="toggleDone('${ev.id.replace(/'/g, "\\'")}')">
+          <div class="chk">${mark}</div>
+          <div class="vbar" style="background:${ev.color};"></div>
+          <div class="ag-time">${fmtSpan(ev.s, ev.e)}</div>
+          <div class="ag-title">${escapeHtml(ev.title)}</div>
+          ${badge}
+        </div>`;
+      }
+      listEl.innerHTML = html;
+    }
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function shiftDay(d) { viewDateOffset += d; lastAgendaKey = ""; renderTick(); }
+function resetToday() { viewDateOffset = 0; lastAgendaKey = ""; renderTick(); }
+
+async function toggleDone(evId) {
+  const arr = new Set(state.done_ids || []);
+  if (arr.has(evId)) arr.delete(evId); else arr.add(evId);
+  state.done_ids = Array.from(arr);
+  persistState();
+  lastAgendaKey = "";
+  renderTick();
+  if (state.pc_url) {
+    try { await bridgeFetch(`${state.pc_url.replace(/\/$/,"")}/api/sync`, "POST", {}, JSON.stringify({ toggle_done_id: evId })); } catch (e) {}
+  }
+}
+
+async function nextQuote() {
+  viewDateOffset = 0;
+  const todayYmd = fmtYMD(new Date());
+  const quotes = (state.quotes && state.quotes.length) ? state.quotes : SEED_BUNDLE.quotes;
+  const nextOff = (getEffectiveOffset(todayYmd) + 1) % quotes.length;
+  state.quote_offset_date = todayYmd;
+  state.quote_offset = nextOff;
+  persistState();
+  renderTick();
+  showToast("已切换今日共鸣语录");
+  if (state.pc_url) {
+    try { await bridgeFetch(`${state.pc_url.replace(/\/$/,"")}/api/sync`, "POST", {}, JSON.stringify({ quote_offset: nextOff })); } catch (e) {}
+  }
+}
+
+function copyCurrentQuote() {
+  const q = window._curQuote;
+  if (!q) return;
+  const txt = `“${q.zh}”\n${q.en}\n—— ${q.author}`;
+  if (isNativeApk && window.AndroidBridge.copyText) {
+    window.AndroidBridge.copyText(txt);
+    showToast("已复制今日名言");
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => showToast("已复制今日名言"));
+  }
+}
+
+async function bridgeFetch(url, method, headers, body) {
+  if (isNativeApk && window.AndroidBridge.httpFetch) {
+    const resStr = window.AndroidBridge.httpFetch(url, method || "GET", JSON.stringify(headers || {}), body || "");
+    const res = JSON.parse(resStr);
+    if (!res.ok) throw new Error(res.error || ("HTTP " + res.status));
+    return JSON.parse(res.body);
+  } else {
+    const opts = { method: method || "GET", headers: Object.assign({ "Content-Type": "application/json" }, headers || {}) };
+    if (body && method === "POST") opts.body = body;
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }
+}
+
+async function syncNow() {
+  const btn = document.getElementById("btnSync");
+  btn.textContent = "同步中…";
+  try {
+    let synced = false;
+    if (state.pc_url) {
+      const url = `${state.pc_url.replace(/\/$/,"")}/api/sync`;
+      const bundle = await bridgeFetch(url, "POST", {}, JSON.stringify({ done_ids: state.done_ids || [] }));
+      applyRemoteBundle(bundle, "已与电脑端双向同步");
+      synced = true;
+    } else if (state.notion_token && isNativeApk) {
+      const info = await autoDiscoverAndSyncNotion(state.notion_token);
+      document.getElementById("footStatus").textContent = `已自动发现 ${info.dbCount} 个 Notion 库，同步 ${info.evCount} 条日程`;
+      showToast(`Notion 同步成功 (${info.dbCount} 库 / ${info.evCount} 条)`);
+      synced = true;
+    } else if (state.cloud_url) {
+      const bundle = await bridgeFetch(state.cloud_url + (state.cloud_url.includes("?") ? "&" : "?") + "t=" + Date.now(), "GET");
+      applyRemoteBundle(bundle, "已从 5G 云端同步最新日程");
+      synced = true;
+    }
+    if (!synced) {
+      if (isNativeApk) window.AndroidBridge.refreshWidgets();
+      showToast("请点右上角 ⚙ 填入电脑同步地址或 Notion Token");
+    }
+  } catch (e) {
+    showToast("同步提示：" + e.message);
+  } finally {
+    btn.textContent = "↻ 同步";
+  }
+}
+
+function applyRemoteBundle(bundle, label) {
+  if (!bundle || !bundle.schedule) return;
+  state.schedule = bundle.schedule;
+  shiftDemoScheduleIfNeeded(state.schedule);
+  if (Array.isArray(bundle.quotes) && bundle.quotes.length) state.quotes = bundle.quotes;
+  if (Array.isArray(bundle.done_ids)) {
+    const merged = new Set((state.done_ids || []).concat(bundle.done_ids));
+    state.done_ids = Array.from(merged);
+  }
+  if (Array.isArray(bundle.custom_events)) state.custom_events = bundle.custom_events;
+  if (typeof bundle.quote_offset === "number") {
+    state.quote_offset = bundle.quote_offset;
+    state.quote_offset_date = bundle.today || fmtYMD(new Date());
+  }
+  persistState();
+  lastAgendaKey = "";
+  renderTick();
+  const t = new Date();
+  document.getElementById("footStatus").textContent = `${label} (${pad2(t.getHours())}:${pad2(t.getMinutes())})`;
+  showToast(label);
+}
+
+async function autoDiscoverAndSyncNotion(token) {
+  const headers = {
+    "Authorization": "Bearer " + token.trim(),
+    "Notion-Version": "2022-06-28",
+    "Content-Type": "application/json"
+  };
+  // Step 1: Auto-discover all shared databases with a Date column
+  const searchRes = await bridgeFetch(
+    "https://api.notion.com/v1/search",
+    "POST",
+    headers,
+    JSON.stringify({ filter: { value: "database", property: "object" }, page_size: 100 })
+  );
+  const dbs = [];
+  for (const dbObj of (searchRes.results || [])) {
+    if (dbObj.archived || dbObj.in_trash) continue;
+    const props = dbObj.properties || {};
+    const dateCols = Object.keys(props).filter(k => props[k] && props[k].type === "date");
+    if (!dateCols.length) continue;
+    let chosenCol = dateCols[0];
+    for (const pref of PREF_DATE_COLS) {
+      const hit = dateCols.find(c => c.toLowerCase() === pref);
+      if (hit) { chosenCol = hit; break; }
+    }
+    const dbTitle = (dbObj.title || []).map(t => t.plain_text || "").join("").trim() || `Notion日历 ${dbs.length+1}`;
+    dbs.push({
+      id: dbObj.id,
+      source: "notion_" + dbObj.id.replace(/-/g, "").slice(0, 10),
+      calendar_name: dbTitle,
+      category: dbTitle,
+      color: pickHarmoniousColor(dbTitle, dbs.length),
+      date_prop: chosenCol
+    });
+  }
+
+  let newEvs = [];
+  for (const db of dbs) {
+    let cursor = null;
+    while (true) {
+      const body = { page_size: 100 };
+      if (cursor) body.start_cursor = cursor;
+      const data = await bridgeFetch(`https://api.notion.com/v1/databases/${db.id}/query`, "POST", headers, JSON.stringify(body));
+      for (const p of (data.results || [])) {
+        if (p.archived || p.in_trash) continue;
+        const props = p.properties || {};
+        let title = "";
+        let dtObj = props[db.date_prop] && props[db.date_prop].date;
+        for (const k in props) {
+          if (props[k].type === "title") title = (props[k].title || []).map(x => x.plain_text || "").join("").trim();
+          if (!dtObj && props[k].type === "date") dtObj = props[k].date;
+        }
+        if (!title || !dtObj || !dtObj.start) continue;
+        newEvs.push({
+          id: p.id, title, start: dtObj.start, end: dtObj.end || dtObj.start,
+          all_day: dtObj.start.indexOf("T") < 0, source: db.source,
+          calendar_name: db.calendar_name, category: db.category, color: db.color
+        });
+      }
+      if (data.has_more && data.next_cursor) cursor = data.next_cursor; else break;
+    }
+  }
+  state.schedule = {
+    schema_version: 2,
+    is_demo: false,
+    exported_at: new Date().toISOString(),
+    events: newEvs
+  };
+  persistState();
+  lastAgendaKey = "";
+  renderTick();
+  return { dbCount: dbs.length, evCount: newEvs.length };
+}
+
+function openSyncModal() {
+  document.getElementById("inpPcUrl").value = state.pc_url || "";
+  document.getElementById("inpCloudUrl").value = state.cloud_url || "";
+  document.getElementById("inpNotionToken").value = state.notion_token || "";
+  document.getElementById("syncModal").classList.add("open");
+}
+function closeSyncModal() { document.getElementById("syncModal").classList.remove("open"); }
+function saveSyncSettingsAndRun() {
+  state.pc_url = document.getElementById("inpPcUrl").value.trim();
+  state.cloud_url = document.getElementById("inpCloudUrl").value.trim();
+  state.notion_token = document.getElementById("inpNotionToken").value.trim();
+  persistState();
+  closeSyncModal();
+  syncNow();
+}
+
+function openAddModal() { document.getElementById("addModal").classList.add("open"); }
+function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
+async function submitQuickAdd() {
+  const title = document.getElementById("inpEvTitle").value.trim();
+  if (!title) { showToast("请输入事项名称"); return; }
+  const cat = document.getElementById("inpEvCat").value;
+  const sh = document.getElementById("inpEvStart").value || "13:05";
+  const eh = document.getElementById("inpEvEnd").value || "14:00";
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + viewDateOffset);
+  const ymd = fmtYMD(target);
+  const dtProbe = new Date();
+  const off = -dtProbe.getTimezoneOffset();
+  const tzStr = `${off>=0?"+":"-"}${pad2(Math.floor(Math.abs(off)/60))}:${pad2(Math.abs(off)%60)}`;
+  const ev = {
+    id: "mob_" + Date.now(),
+    title,
+    start: `${ymd}T${sh}:00${tzStr}`,
+    end: `${ymd}T${eh}:00${tzStr}`,
+    all_day: false,
+    source: "custom",
+    calendar_name: cat,
+    category: cat,
+    color: CAT_COLORS[cat] || "#56B6C2",
+    is_custom: true
+  };
+  state.custom_events = (state.custom_events || []).concat([ev]);
+  persistState();
+  document.getElementById("inpEvTitle").value = "";
+  closeAddModal();
+  lastAgendaKey = "";
+  renderTick();
+  showToast("已添加到日程并更新小组件");
+  if (state.pc_url) {
+    try {
+      await bridgeFetch(`${state.pc_url.replace(/\/$/,"")}/api/sync`, "POST", {}, JSON.stringify({
+        add_custom_event: { title, date: ymd, start_hm: sh, end_hm: eh, category: cat }
+      }));
+    } catch (e) {}
+  }
+}
+
+function refreshNativePinStates() {
+  if (!isNativeApk) {
+    document.getElementById("webApkBanner").style.display = "flex";
+    return;
+  }
+  document.getElementById("nativePinBar").style.display = "grid";
+  try {
+    const fOn = window.AndroidBridge.isFloatingPinActive();
+    const nOn = window.AndroidBridge.isNotifPinActive();
+    document.getElementById("chipFloatPin").classList.toggle("active", !!fOn);
+    document.getElementById("lblFloatPin").textContent = fOn ? "悬浮置顶已开启" : "全局悬浮置顶";
+    document.getElementById("chipNotifPin").classList.toggle("active", !!nOn);
+    document.getElementById("lblNotifPin").textContent = nOn ? "通知常驻已开启" : "通知栏常驻";
+  } catch (e) {}
+}
+
+function toggleFloatPin() {
+  if (!isNativeApk) return;
+  const res = window.AndroidBridge.toggleFloatingPin();
+  if (res === "NEED_PERMISSION") {
+    showToast("请开启「显示在其他应用上层」权限后再点一次置顶");
+  } else {
+    refreshNativePinStates();
+    showToast(res === "ON" ? "📌 已开启全局悬浮窗置顶（可自由拖动）" : "已关闭全局悬浮窗");
+  }
+}
+
+function pinHomeWidget() {
+  if (!isNativeApk) return;
+  const ok = window.AndroidBridge.requestPinHomeWidget();
+  if (!ok) {
+    showToast("也可长按手机桌面空白处 → 小组件 → 选择 DailyFocus");
+  }
+}
+
+function toggleNotifPin() {
+  if (!isNativeApk) return;
+  const res = window.AndroidBridge.toggleNotifPin();
+  refreshNativePinStates();
+  showToast(res === "ON" ? "🔔 已开启锁屏与通知栏常驻置顶" : "已关闭通知栏常驻");
+}
+
+window.onNativeResume = function() {
+  refreshNativePinStates();
+  renderTick();
+};
+
+refreshNativePinStates();
+renderTick();
+setInterval(renderTick, 1000);
+</script>
+</body>
+</html>
